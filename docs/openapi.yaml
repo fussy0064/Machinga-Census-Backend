@@ -1,0 +1,166 @@
+openapi: 3.0.3
+info:
+  title: Machinga Census API
+  version: 1.0.0
+  description: |
+    Backend for the Machinga Census Android app. The phone saves traders offline
+    and uploads them here. Click **Authorize** and enter the API key, then use
+    **Try it out** on any endpoint to call the live server.
+servers:
+  - url: ..
+    description: This server (same host as these docs)
+security:
+  - ApiKey: []
+paths:
+  /health.php:
+    get:
+      summary: Check the server and database are up
+      security: []
+      responses:
+        "200":
+          description: Everything is working
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503":
+          description: Database is down
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+  /upload.php:
+    post:
+      summary: Upload (or re-upload) one trader with photo
+      description: |
+        Sending the same `uuid` again updates that row instead of adding a new one,
+        so a record can never be stored twice.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: "#/components/schemas/TraderUpload" }
+            encoding:
+              photo: { contentType: image/jpeg }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UploadOk" }
+        "400":
+          description: One or more fields are invalid
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: Missing or wrong API key
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /traders.php:
+    get:
+      summary: List uploaded traders, or get one by uuid
+      parameters:
+        - name: uuid
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 500, default: 50 }
+      responses:
+        "200":
+          description: Traders found
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/TraderList"
+                  - $ref: "#/components/schemas/TraderOne"
+        "401":
+          description: Missing or wrong API key
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: No trader with that uuid
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-API-KEY
+  schemas:
+    TraderUpload:
+      type: object
+      required: [uuid, full_name, phone, gender, business_type, market_area, daily_capital,
+                 registration_date, latitude, longitude, created_at, updated_at, photo]
+      properties:
+        uuid: { type: string, format: uuid, example: 3f1c2b9e-8a4d-4c1e-9b7a-2d5e6f708192 }
+        full_name: { type: string, minLength: 3, maxLength: 100, example: Asha Juma }
+        phone: { type: string, pattern: "^0[67][0-9]{8}$", example: "0712345678" }
+        gender: { type: string, enum: [Male, Female] }
+        business_type: { type: string, enum: [Food, Clothes, Electronics, Shoes, Other] }
+        market_area: { type: string, enum: [Kariakoo, Mbagala, Ubungo, Tegeta, Other] }
+        daily_capital: { type: number, exclusiveMinimum: true, minimum: 0, example: 50000 }
+        registration_date: { type: integer, format: int64, description: Milliseconds since 1970, example: 1781774400000 }
+        latitude: { type: number, minimum: -90, maximum: 90, example: -6.816234 }
+        longitude: { type: number, minimum: -180, maximum: 180, example: 39.280122 }
+        created_at: { type: integer, format: int64, example: 1781774400000 }
+        updated_at: { type: integer, format: int64, example: 1781774400000 }
+        photo: { type: string, format: binary, description: JPG/JPEG, max 2 MB }
+    UploadOk:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        uuid: { type: string, format: uuid }
+    Error:
+      type: object
+      properties:
+        success: { type: boolean, example: false }
+        error: { type: string, example: Validation failed }
+        errors:
+          type: object
+          additionalProperties: { type: string }
+          example: { phone: Phone must be 10 digits starting with 06 or 07 }
+    Health:
+      type: object
+      properties:
+        success: { type: boolean }
+        database: { type: string, example: ok }
+    Trader:
+      type: object
+      properties:
+        uuid: { type: string }
+        full_name: { type: string }
+        phone: { type: string }
+        gender: { type: string }
+        business_type: { type: string }
+        market_area: { type: string }
+        daily_capital: { type: string, example: "50000.00" }
+        registration_date: { type: integer, format: int64 }
+        photo_file: { type: string, nullable: true }
+        latitude: { type: string }
+        longitude: { type: string }
+        created_at: { type: integer, format: int64 }
+        updated_at: { type: integer, format: int64 }
+        server_received_at: { type: string, example: "2026-12-18 14:00:00" }
+    TraderList:
+      type: object
+      properties:
+        success: { type: boolean }
+        count: { type: integer }
+        traders: { type: array, items: { $ref: "#/components/schemas/Trader" } }
+    TraderOne:
+      type: object
+      properties:
+        success: { type: boolean }
+        trader: { $ref: "#/components/schemas/Trader" }

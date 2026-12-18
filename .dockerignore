@@ -1,0 +1,4 @@
+deploy/.env
+uploads/*
+!uploads/.htaccess
+*.md

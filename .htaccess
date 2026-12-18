@@ -1,0 +1,5 @@
+# Hide files that are not meant for the web
+Options -Indexes
+<FilesMatch "\.(sql|md|env|sh|log|dist)$|^(Dockerfile|docker-compose\.yml|Caddyfile)$">
+    Require all denied
+</FilesMatch>

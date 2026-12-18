@@ -1,0 +1,5 @@
+# DOMAIN comes from .env. Caddy gets a free HTTPS certificate for it automatically.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy web:80
+}
