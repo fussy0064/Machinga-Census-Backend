@@ -56,6 +56,7 @@ Tip: make random secrets with `openssl rand -hex 24`.
 - `https://<DOMAIN>/machinga/health.php` → `{"success":true,"database":"ok"}`
 - `https://<DOMAIN>/machinga/docs/` → Swagger UI → **Authorize** with your `API_KEY` → **Try it out**
   on `POST /upload.php` (pick a small `.jpg` as `photo`), then `GET /traders.php` to see it.
+- `https://<DOMAIN>/machinga/list.php` → web table of traders (log in with `ADMIN_USER` / `ADMIN_PASS`)
 
 ## 6. Point the app at AWS
 
