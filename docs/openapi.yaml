@@ -33,6 +33,10 @@ paths:
       description: |
         Sending the same `uuid` again updates that row instead of adding a new one,
         so a record can never be stored twice.
+
+        **Last write wins:** an existing row is only replaced when the incoming
+        `updated_at` is newer than the stored one. Otherwise the upload is accepted
+        but ignored (`"ignored": true`), so an old copy never overwrites a newer edit.
       requestBody:
         required: true
         content:
@@ -122,6 +126,8 @@ components:
       properties:
         success: { type: boolean, example: true }
         uuid: { type: string, format: uuid }
+        ignored: { type: boolean, description: true when the server already had the same or a newer version }
+        reason: { type: string }
     Error:
       type: object
       properties:

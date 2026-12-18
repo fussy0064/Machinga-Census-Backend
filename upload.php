@@ -99,10 +99,21 @@ try {
     $pdo = db();
     $pdo->beginTransaction();
 
-    // Look at the existing row (if any) so we can remove its old photo
-    $find = $pdo->prepare('SELECT photo_file FROM traders WHERE uuid = ? FOR UPDATE');
+    // Look at the existing row (if any). FOR UPDATE locks it so two uploads can't mix.
+    $find = $pdo->prepare('SELECT photo_file, updated_at FROM traders WHERE uuid = ? FOR UPDATE');
     $find->execute([$uuid]);
     $existing = $find->fetch();
+
+    // LAST WRITE WINS: the same trader can be edited on two phones.
+    // Every edit stamps updated_at with the time it was made. We only keep the
+    // incoming copy if it is NEWER than what we already have; an older (or the same)
+    // copy is ignored, so a late upload can never overwrite a more recent edit.
+    if ($existing && $updatedAt <= (int)$existing['updated_at']) {
+        $pdo->commit();
+        @unlink(UPLOAD_DIR . '/' . $photoFile); // we don't need this older photo
+        json_out(200, ['success' => true, 'uuid' => $uuid, 'ignored' => true,
+                       'reason' => 'Server already has the same or a newer version']);
+    }
 
     // Same uuid sent again = update that row, never a second row
     $sql = 'INSERT INTO traders
