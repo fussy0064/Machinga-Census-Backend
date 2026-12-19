@@ -35,13 +35,13 @@ sudo chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
 exit   # log in again so the docker group applies
 ```
 
-## 4. Copy the backend and start it
+## 4. Get the code and start it
 
-From the project folder on your laptop:
+On the server:
 
 ```bash
-scp -i machinga.pem -r backend ec2-user@<ELASTIC_IP>:~/machinga-backend
-ssh -i machinga.pem ec2-user@<ELASTIC_IP>
+sudo dnf install -y git
+git clone https://github.com/fussy0064/Machinga-Census-Backend.git ~/machinga-backend
 cd ~/machinga-backend/deploy
 cp .env.example .env
 nano .env                    # set DOMAIN and long random passwords/keys
@@ -71,9 +71,11 @@ Rebuild the app.
 
 ## Updating after code changes
 
+Push the changes to GitHub, then on the server:
+
 ```bash
-scp -i machinga.pem -r backend/*.php backend/docs ec2-user@<ELASTIC_IP>:~/machinga-backend/
-ssh -i machinga.pem ec2-user@<ELASTIC_IP> 'cd ~/machinga-backend/deploy && docker compose up -d --build web'
+cd ~/machinga-backend && git pull
+cd deploy && docker compose up -d --build web
 ```
 
 The database and photos live in Docker volumes (`db_data`, `uploads`). Rebuilding does not delete them.

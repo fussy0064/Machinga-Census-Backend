@@ -1,0 +1,5 @@
+# Uploaded photos and server secrets never go into git
+uploads/*
+!uploads/.htaccess
+!uploads/.gitkeep
+deploy/.env
