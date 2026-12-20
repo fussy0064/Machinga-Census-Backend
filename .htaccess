@@ -3,3 +3,6 @@ Options -Indexes
 <FilesMatch "\.(sql|md|env|sh|log|dist)$|^(Dockerfile|docker-compose\.yml|Caddyfile)$">
     Require all denied
 </FilesMatch>
+
+# Hide every dot file and folder (.git, .env, ...)
+RedirectMatch 404 "/\.(?!well-known/)"
