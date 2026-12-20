@@ -53,6 +53,11 @@ upload "$B" "$UUID" 0712345678 $((NOW+90000)) "$OK"; check "B cannot change A's 
 call "$B" traders.php;                           check "B does not see A's trader" 200 '"count":0,'
 call "$B" "traders.php?uuid=$UUID";              check "B cannot open A's trader" 404 'Not found'
 call "$SUP" "traders.php?uuid=$UUID";            check "supervisor sees A's trader" 200 "\"officer_id\":$A_ID"
+call "" delete.php -d "uuid=$UUID";              check "delete without login rejected" 401 'log in'
+call "$B" delete.php -d "uuid=$UUID";            check "B cannot delete A's trader" 403 'another officer'
+call "$A" delete.php -d "uuid=$UUID";            check "A deletes own trader" 200 '"success":true'
+call "$A" delete.php -d "uuid=$UUID";            check "deleting twice is fine" 200 '"success":true'
+call "$SUP" "traders.php?uuid=$UUID";            check "deleted trader is gone" 404 'Not found'
 upload "$A" "$(newid)" 0812345678 "$NOW" "$OK";  check "wrong phone rejected" 400 '"phone"'
 upload "$A" "$(newid)" 0712345678 "$NOW" "$TMP/fake.jpg"; check "non-JPEG photo rejected" 400 '"photo"'
 call "$B" logout.php -X POST;                    check "logout" 200 '"success":true'

@@ -118,6 +118,22 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /delete.php:
+    post:
+      summary: Delete one trader and its photo (officers only their own)
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [uuid]
+              properties:
+                uuid: { type: string, format: uuid }
+      responses:
+        "200": { description: Deleted, or it was not there }
+        "401": { description: Not logged in }
+        "403": { description: The trader belongs to another officer }
   /traders.php:
     get:
       summary: List uploaded traders, or get one by uuid
