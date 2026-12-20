@@ -4,14 +4,67 @@ info:
   version: 1.0.0
   description: |
     Backend for the Machinga Census Android app. The phone saves traders offline
-    and uploads them here. Click **Authorize** and enter the API key, then use
+    and uploads them here. Run **login.php**, copy the `token` from the answer, click
+    **Authorize** and paste it, then use
     **Try it out** on any endpoint to call the live server.
 servers:
   - url: ..
     description: This server (same host as these docs)
 security:
-  - ApiKey: []
+  - LoginToken: []
 paths:
+  /login.php:
+    post:
+      summary: Log in and get a login key (token)
+      description: Five wrong passwords in 15 minutes block that phone number for a while (429).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [phone, password]
+              properties:
+                phone: { type: string, example: "0712345678" }
+                password: { type: string, format: password }
+      responses:
+        "200": { description: OK }
+        "401": { description: Not logged in or wrong password }
+  /logout.php:
+    post:
+      summary: Make the current login key stop working
+      responses:
+        "200": { description: OK }
+        "401": { description: Not logged in or wrong password }
+  /officers.php:
+    get:
+      summary: List field officers (supervisors only)
+      responses:
+        "200": { description: OK }
+        "401": { description: Not logged in or wrong password }
+        "403": { description: Not a supervisor }
+    post:
+      summary: Create an officer, enable/disable one, or set a new password (supervisors only)
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [create, set_active, set_password] }
+                full_name: { type: string, description: For create }
+                phone: { type: string, description: For create }
+                zone: { type: string, description: For create }
+                password: { type: string, format: password, description: For create and set_password }
+                id: { type: integer, description: Officer id, for set_active and set_password }
+                active: { type: string, enum: ["0", "1"], description: For set_active }
+      responses:
+        "200": { description: OK }
+        "401": { description: Not logged in or wrong password }
+        "403": { description: Not a supervisor }
   /health.php:
     get:
       summary: Check the server and database are up
@@ -56,7 +109,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "401":
-          description: Missing or wrong API key
+          description: Not logged in
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -87,7 +140,7 @@ paths:
                   - $ref: "#/components/schemas/TraderList"
                   - $ref: "#/components/schemas/TraderOne"
         "401":
-          description: Missing or wrong API key
+          description: Not logged in
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -98,10 +151,10 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
 components:
   securitySchemes:
-    ApiKey:
+    LoginToken:
       type: apiKey
       in: header
-      name: X-API-KEY
+      name: X-AUTH-TOKEN
   schemas:
     TraderUpload:
       type: object

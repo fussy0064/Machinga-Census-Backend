@@ -27,7 +27,6 @@ services:
       DB_NAME: machinga_db
       DB_USER: machinga
       DB_PASS: ${DB_PASS}
-      API_KEY: ${API_KEY}
       ADMIN_USER: ${ADMIN_USER:-admin}
       ADMIN_PASS: ${ADMIN_PASS}
     volumes:

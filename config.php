@@ -12,7 +12,6 @@ define('DB_PORT', env_or('DB_PORT', '3306'));
 define('DB_NAME', env_or('DB_NAME', 'machinga_db'));
 define('DB_USER', env_or('DB_USER', 'root'));
 define('DB_PASS', env_or('DB_PASS', ''));
-define('API_KEY', env_or('API_KEY', 'change-me-123'));
 define('ADMIN_USER', env_or('ADMIN_USER', 'admin'));
 define('ADMIN_PASS', env_or('ADMIN_PASS', '')); // empty = list.php only opens on localhost
 define('UPLOAD_DIR', __DIR__ . '/uploads');
@@ -40,15 +39,6 @@ function json_out(int $status, array $data): void
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode($data);
     exit;
-}
-
-// Stop with 401 unless the X-API-KEY header is correct
-function require_api_key(): void
-{
-    $key = $_SERVER['HTTP_X_API_KEY'] ?? '';
-    if (!hash_equals(API_KEY, $key)) {
-        json_out(401, ['success' => false, 'error' => 'Invalid or missing API key']);
-    }
 }
 
 // Protect web pages: username/password login, or localhost only if no password is set

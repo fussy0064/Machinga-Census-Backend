@@ -1,11 +1,11 @@
 <?php
 // Receives one trader from the phone (multipart form + photo) and saves it in MySQL.
-require __DIR__ . '/config.php';
+require __DIR__ . '/auth.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     json_out(405, ['success' => false, 'error' => 'Use POST']);
 }
-require_api_key();
+$user = require_login();
 
 // If the body was bigger than post_max_size, PHP gives us empty $_POST
 if (empty($_POST) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
@@ -100,9 +100,16 @@ try {
     $pdo->beginTransaction();
 
     // Look at the existing row (if any). FOR UPDATE locks it so two uploads can't mix.
-    $find = $pdo->prepare('SELECT photo_file, updated_at FROM traders WHERE uuid = ? FOR UPDATE');
+    $find = $pdo->prepare('SELECT photo_file, updated_at, officer_id FROM traders WHERE uuid = ? FOR UPDATE');
     $find->execute([$uuid]);
     $existing = $find->fetch();
+
+    // Officers may only change traders they registered themselves
+    if ($existing && $user['role'] === 'officer' && (int)$existing['officer_id'] !== $user['id']) {
+        $pdo->rollBack();
+        @unlink(UPLOAD_DIR . '/' . $photoFile);
+        json_out(403, ['success' => false, 'error' => 'This trader belongs to another officer']);
+    }
 
     // LAST WRITE WINS: the same trader can be edited on two phones.
     // Every edit stamps updated_at with the time it was made. We only keep the
@@ -118,8 +125,8 @@ try {
     // Same uuid sent again = update that row, never a second row
     $sql = 'INSERT INTO traders
               (uuid, full_name, phone, gender, business_type, market_area, daily_capital,
-               registration_date, photo_file, latitude, longitude, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               registration_date, photo_file, latitude, longitude, created_at, updated_at, officer_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
               full_name = VALUES(full_name), phone = VALUES(phone), gender = VALUES(gender),
               business_type = VALUES(business_type), market_area = VALUES(market_area),
@@ -128,7 +135,7 @@ try {
               updated_at = VALUES(updated_at)';
     $pdo->prepare($sql)->execute([
         $uuid, $fullName, $phone, $gender, $businessType, $marketArea, $capital,
-        $registrationDate, $photoFile, $lat, $lng, $createdAt, $updatedAt,
+        $registrationDate, $photoFile, $lat, $lng, $createdAt, $updatedAt, $user['id'],
     ]);
     $pdo->commit();
 

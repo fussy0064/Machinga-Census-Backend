@@ -47,6 +47,9 @@ cp .env.example .env
 nano .env                    # set DOMAIN and long random passwords/keys
 docker compose up -d --build
 docker compose logs -f caddy # wait for "certificate obtained successfully"
+
+# Create the first supervisor (asks for phone, name, zone, password)
+docker compose exec web php /var/www/html/machinga/tools/setup.php
 ```
 
 Tip: make random secrets with `openssl rand -hex 24`.
@@ -54,7 +57,7 @@ Tip: make random secrets with `openssl rand -hex 24`.
 ## 5. Test it live
 
 - `https://<DOMAIN>/machinga/health.php` → `{"success":true,"database":"ok"}`
-- `https://<DOMAIN>/machinga/docs/` → Swagger UI → **Authorize** with your `API_KEY` → **Try it out**
+- `https://<DOMAIN>/machinga/docs/` → Swagger UI → run `login.php`, copy the `token`, **Authorize** with it → **Try it out**
   on `POST /upload.php` (pick a small `.jpg` as `photo`), then `GET /traders.php` to see it.
 - `https://<DOMAIN>/machinga/list.php` → web table of traders (log in with `ADMIN_USER` / `ADMIN_PASS`)
 
@@ -64,7 +67,6 @@ In `local.properties` (not committed):
 
 ```properties
 machinga.baseUrl=https://<DOMAIN>/machinga/
-machinga.apiKey=<the same API_KEY as in .env>
 ```
 
 Rebuild the app.
@@ -76,6 +78,8 @@ Push the changes to GitHub, then on the server:
 ```bash
 cd ~/machinga-backend && git pull
 cd deploy && docker compose up -d --build web
+# Only when an update says so (safe to repeat): update the database / reset a supervisor password
+docker compose exec web php /var/www/html/machinga/tools/setup.php
 ```
 
 The database and photos live in Docker volumes (`db_data`, `uploads`). Rebuilding does not delete them.

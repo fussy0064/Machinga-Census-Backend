@@ -8,8 +8,11 @@ in Tanzania offline first. The phone saves records locally and uploads them here
 | Endpoint | Method | Auth | What it does |
 |---|---|---|---|
 | `health.php` | GET | none | Server + database check |
-| `upload.php` | POST multipart | `X-API-KEY` header | Save/update one trader + JPEG photo (max 2 MB) |
-| `traders.php` | GET | `X-API-KEY` header | List traders as JSON, or `?uuid=` for one |
+| `login.php` | POST | phone + password | Returns a login key (token) and the user's role |
+| `logout.php` | POST | `X-AUTH-TOKEN` header | Makes that key stop working |
+| `officers.php` | GET / POST | supervisor login | List, create, disable officers; set their password |
+| `upload.php` | POST multipart | `X-AUTH-TOKEN` header | Save/update one trader + JPEG photo (max 2 MB) |
+| `traders.php` | GET | `X-AUTH-TOKEN` header | List traders as JSON (officers: only their own), or `?uuid=` for one |
 | `list.php` | GET | admin login (or localhost) | HTML table of traders with search |
 | `docs/` | GET | none | **Swagger UI**: live API testing |
 
@@ -22,9 +25,10 @@ Rules the server enforces:
 
 1. Copy this folder to `C:\xampp\htdocs\machinga` (Linux: `/opt/lampp/htdocs/machinga`).
 2. Start Apache + MySQL. In phpMyAdmin, **Import** `schema.sql`.
-3. Open http://localhost/machinga/health.php, then http://localhost/machinga/docs/.
+3. Create the first supervisor: `php tools/setup.php` (asks for phone, name, zone and password).
+4. Open http://localhost/machinga/health.php, then http://localhost/machinga/docs/.
 
-Defaults for local use only: DB user `root`, empty password, API key `change-me-123`.
+Defaults for local use only: DB user `root`, empty password.
 
 ## Deploy on AWS
 
@@ -32,12 +36,12 @@ See [deploy/AWS.md](deploy/AWS.md) (EC2 + Docker + automatic HTTPS with Caddy).
 
 ## Configuration (environment variables)
 
-`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`, `API_KEY`, `ADMIN_USER`, `ADMIN_PASS`.
+`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`, `ADMIN_USER`, `ADMIN_PASS`.
 With Docker these come from `deploy/.env` (copy `deploy/.env.example`). Never commit `.env`.
 
 ## Tests
 
 ```bash
-tests/api_test.sh http://localhost/machinga/ change-me-123
-tests/api_test.sh https://<your-domain>/machinga/ <API_KEY>
+# Use a TEST database: it creates two test officers and some test traders
+SUPERVISOR_PASS='...' tests/api_test.sh http://localhost/machinga/ <supervisor phone>
 ```
