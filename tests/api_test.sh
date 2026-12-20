@@ -53,6 +53,10 @@ upload "$B" "$UUID" 0712345678 $((NOW+90000)) "$OK"; check "B cannot change A's 
 call "$B" traders.php;                           check "B does not see A's trader" 200 '"count":0,'
 call "$B" "traders.php?uuid=$UUID";              check "B cannot open A's trader" 404 'Not found'
 call "$SUP" "traders.php?uuid=$UUID";            check "supervisor sees A's trader" 200 "\"officer_id\":$A_ID"
+call "$A" summary.php;                           check "officer cannot see the summary" 403 'not allowed'
+call "$SUP" summary.php;                         check "supervisor summary" 200 '"name":"Officer Aaa"'
+call "$SUP" "traders.php?after_id=0";            check "export page has officer names" 200 '"officer_name":"Officer Aaa"'
+call "$B" "traders.php?after_id=0";              check "B cannot export A's traders" 200 '"count":0,'
 call "" delete.php -d "uuid=$UUID";              check "delete without login rejected" 401 'log in'
 call "$B" delete.php -d "uuid=$UUID";            check "B cannot delete A's trader" 403 'another officer'
 call "$A" delete.php -d "uuid=$UUID";            check "A deletes own trader" 200 '"success":true'

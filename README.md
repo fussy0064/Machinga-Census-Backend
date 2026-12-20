@@ -13,6 +13,7 @@ in Tanzania offline first. The phone saves records locally and uploads them here
 | `officers.php` | GET / POST | supervisor login | List, create, disable officers; set their password |
 | `upload.php` | POST multipart | `X-AUTH-TOKEN` header | Save/update one trader + JPEG photo (max 2 MB) |
 | `delete.php` | POST | `X-AUTH-TOKEN` header | Delete one trader and its photo (officers: only their own) |
+| `summary.php` | GET | supervisor login | Totals per day, area, business type and officer |
 | `traders.php` | GET | `X-AUTH-TOKEN` header | List traders as JSON (officers: only their own), or `?uuid=` for one |
 | `list.php` | GET | admin login (or localhost) | HTML table of traders with search |
 | `docs/` | GET | none | **Swagger UI**: live API testing |

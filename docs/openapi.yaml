@@ -134,6 +134,13 @@ paths:
         "200": { description: Deleted, or it was not there }
         "401": { description: Not logged in }
         "403": { description: The trader belongs to another officer }
+  /summary.php:
+    get:
+      summary: Totals per day, area, business type and officer (supervisors only)
+      responses:
+        "200": { description: OK }
+        "401": { description: Not logged in }
+        "403": { description: Not a supervisor }
   /traders.php:
     get:
       summary: List uploaded traders, or get one by uuid
@@ -142,6 +149,11 @@ paths:
           in: query
           required: false
           schema: { type: string, format: uuid }
+        - name: after_id
+          in: query
+          required: false
+          description: Page through all traders (500 at a time); start with 0, then send the last id
+          schema: { type: integer }
         - name: limit
           in: query
           required: false
