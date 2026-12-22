@@ -48,7 +48,7 @@ nano .env                    # set DOMAIN and long random passwords/keys
 docker compose up -d --build
 docker compose logs -f caddy # wait for "certificate obtained successfully"
 
-# Create the first supervisor (asks for phone, name, zone, password)
+# Create the first field officer (asks for phone, name, zone, password)
 docker compose exec web php /var/www/html/machinga/tools/setup.php
 ```
 
@@ -78,7 +78,7 @@ Push the changes to GitHub, then on the server:
 ```bash
 cd ~/machinga-backend && git pull
 cd deploy && docker compose up -d --build web
-# Only when an update says so (safe to repeat): update the database / reset a supervisor password
+# Only when an update says so (safe to repeat): update the database / reset an officer password
 docker compose exec web php /var/www/html/machinga/tools/setup.php
 ```
 

@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS traders (
     INDEX idx_full_name (full_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Login tables. After importing, run: php tools/setup.php  (creates the first supervisor)
+-- Login tables. After importing, run: php tools/setup.php  (creates the first field officer)
 CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     full_name VARCHAR(100) NOT NULL,

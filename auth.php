@@ -5,7 +5,7 @@ require_once __DIR__ . '/config.php';
 const TOKEN_DAYS = 90; // a key stops working after this many days without use
 
 // Stop with 401 unless a valid login key is sent; 403 if the user has the wrong role
-function require_login(?string $role = null): array
+function require_login(string $role = 'officer'): array
 {
     $token = (string)($_SERVER['HTTP_X_AUTH_TOKEN'] ?? '');
     try {

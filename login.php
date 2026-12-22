@@ -21,8 +21,8 @@ try {
         json_out(429, ['success' => false, 'error' => 'Too many tries. Wait 15 minutes and try again.']);
     }
 
-    $find = $pdo->prepare('SELECT * FROM users WHERE phone = ? AND active = 1');
-    $find->execute([$phone]);
+    $find = $pdo->prepare('SELECT * FROM users WHERE phone = ? AND active = 1 AND role = ?');
+    $find->execute([$phone, 'officer']);
     $user = $find->fetch();
 
     // Unknown phone: still check a dummy password, so the answer takes equally long

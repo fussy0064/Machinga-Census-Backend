@@ -1,8 +1,7 @@
 <?php
 // Run once on the server after updating (safe to run again):
 //   php tools/setup.php
-// 1) adds the login tables, 2) creates a supervisor, or sets a new password for an existing one,
-// 3) gives traders without an officer to the first supervisor.
+// Create a field officer or reset an existing officer password.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../auth.php';
 
@@ -42,20 +41,20 @@ $pdo->exec("CREATE TABLE IF NOT EXISTS login_attempts (
 if (!$pdo->query("SHOW COLUMNS FROM traders LIKE 'officer_id'")->fetch()) {
     $pdo->exec('ALTER TABLE traders ADD COLUMN officer_id INT NULL, ADD INDEX idx_officer (officer_id)');
 }
-echo "Database is ready.\n\nSupervisor account\n";
+echo "Database is ready.\n\nField officer account\n";
 
 $phone = ask('Phone (e.g. 0712345678)');
 $find = $pdo->prepare('SELECT id, role FROM users WHERE phone = ?');
 $find->execute([$phone]);
 $user = $find->fetch();
-if ($user && $user['role'] !== 'supervisor') exit("That phone number belongs to a field officer.\n");
+if ($user && $user['role'] !== 'officer') exit("That phone number belongs to another role.\n");
 
 if (!$user) {
     $name = ask('Full name');
     $zone = ask('Zone');
     if ($errors = account_errors($name, $phone, $zone)) exit(implode("\n", $errors) . "\n");
 } else {
-    echo "This supervisor exists: setting a new password.\n";
+    echo "This officer exists: setting a new password.\n";
 }
 $password = ask('Password (8+ characters, hidden)', true);
 if ($error = password_error($password)) exit("$error\n");
@@ -67,10 +66,7 @@ if ($user) {
     $pdo->prepare('DELETE FROM api_tokens WHERE user_id = ?')->execute([$user['id']]);
     $pdo->prepare('DELETE FROM login_attempts WHERE phone = ?')->execute([$phone]);
 } else {
-    $pdo->prepare("INSERT INTO users (full_name, phone, zone, password_hash, role) VALUES (?, ?, ?, ?, 'supervisor')")
+    $pdo->prepare("INSERT INTO users (full_name, phone, zone, password_hash, role) VALUES (?, ?, ?, ?, 'officer')")
         ->execute([$name, $phone, $zone, $hash]);
 }
-// server_received_at = itself keeps the original upload times
-$given = $pdo->exec("UPDATE traders SET server_received_at = server_received_at,
-    officer_id = (SELECT MIN(id) FROM users WHERE role = 'supervisor') WHERE officer_id IS NULL");
-echo "Done. Supervisor saved. $given existing trader(s) assigned to the first supervisor.\n";
+echo "Officer saved.\n";

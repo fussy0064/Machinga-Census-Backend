@@ -37,34 +37,6 @@ paths:
       responses:
         "200": { description: OK }
         "401": { description: Not logged in or wrong password }
-  /officers.php:
-    get:
-      summary: List field officers (supervisors only)
-      responses:
-        "200": { description: OK }
-        "401": { description: Not logged in or wrong password }
-        "403": { description: Not a supervisor }
-    post:
-      summary: Create an officer, enable/disable one, or set a new password (supervisors only)
-      requestBody:
-        required: true
-        content:
-          application/x-www-form-urlencoded:
-            schema:
-              type: object
-              required: [action]
-              properties:
-                action: { type: string, enum: [create, set_active, set_password] }
-                full_name: { type: string, description: For create }
-                phone: { type: string, description: For create }
-                zone: { type: string, description: For create }
-                password: { type: string, format: password, description: For create and set_password }
-                id: { type: integer, description: Officer id, for set_active and set_password }
-                active: { type: string, enum: ["0", "1"], description: For set_active }
-      responses:
-        "200": { description: OK }
-        "401": { description: Not logged in or wrong password }
-        "403": { description: Not a supervisor }
   /health.php:
     get:
       summary: Check the server and database are up
@@ -134,13 +106,6 @@ paths:
         "200": { description: Deleted, or it was not there }
         "401": { description: Not logged in }
         "403": { description: The trader belongs to another officer }
-  /summary.php:
-    get:
-      summary: Totals per day, area, business type and officer (supervisors only)
-      responses:
-        "200": { description: OK }
-        "401": { description: Not logged in }
-        "403": { description: Not a supervisor }
   /traders.php:
     get:
       summary: List uploaded traders, or get one by uuid
@@ -149,6 +114,10 @@ paths:
           in: query
           required: false
           schema: { type: string, format: uuid }
+        - name: photo_version
+          in: query
+          description: Supply uuid and its updated_at timestamp to download the matching JPEG
+          schema: { type: integer, format: int64 }
         - name: after_id
           in: query
           required: false
@@ -160,8 +129,10 @@ paths:
           schema: { type: integer, minimum: 1, maximum: 500, default: 50 }
       responses:
         "200":
-          description: Traders found
+          description: Traders found or the requested photo
           content:
+            image/jpeg:
+              schema: { type: string, format: binary }
             application/json:
               schema:
                 oneOf:
